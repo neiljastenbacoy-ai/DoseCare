@@ -1,0 +1,26 @@
+{
+  "expo": {
+    "name": "DoseCare",
+    "slug": "dosecare",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.dosecare.app"
+    },
+    "android": {
+      "package": "com.dosecare.app"
+    },
+    "web": {},
+    "plugins": [
+      "expo-asset",
+      [
+        "expo-notifications",
+        {
+          "enableRemoteNotifications": false
+        }
+      ]
+    ]
+  }
+}
