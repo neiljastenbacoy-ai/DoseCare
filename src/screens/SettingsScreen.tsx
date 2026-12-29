@@ -17,13 +17,13 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { useApp } from '../context/AppContext';
+import { useApp, SyncStatus } from '../context/AppContext';
 import { spacing, radius } from '../theme/colors';
 import { format } from 'date-fns';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../navigation/types';
-import { logoutLocalAccount } from '../utils/auth';
+import { logoutAccount } from '../utils/auth';
 import {
   getDoseNotificationPermissionStatus,
   requestDoseNotificationPermission,
@@ -31,8 +31,16 @@ import {
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 
+const SYNC_LABEL: Record<SyncStatus, string> = {
+  signed_out: 'Signed out',
+  loading: 'Loading...',
+  syncing: 'Syncing...',
+  synced: 'Synced',
+  error: 'Offline',
+};
+
 export function SettingsScreen() {
-  const { state, dispatch, setActivePatient, updateSettings, themeColors: colors } = useApp();
+  const { state, dispatch, setActivePatient, updateSettings, themeColors: colors, syncStatus, syncError } = useApp();
   const styles = createStyles(colors);
   const navigation = useNavigation<Nav>();
   const { settings, patients } = state;
@@ -319,6 +327,34 @@ export function SettingsScreen() {
         {/* Data */}
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Data</Text>
+          <Text style={styles.cardSub}>
+            Your care plans are backed up to your Supabase account.
+          </Text>
+          <View style={styles.syncStatusRow}>
+            <Ionicons
+              name={
+                syncStatus === 'error'
+                  ? 'cloud-offline-outline'
+                  : syncStatus === 'synced'
+                    ? 'cloud-done-outline'
+                    : 'cloud-outline'
+              }
+              size={18}
+              color={syncStatus === 'error' ? colors.error : colors.primary}
+            />
+            <Text style={styles.dataBtnText}>Cloud database</Text>
+            <Text
+              style={[
+                styles.syncStateText,
+                syncStatus === 'error' && styles.syncStateTextError,
+              ]}
+            >
+              {SYNC_LABEL[syncStatus]}
+            </Text>
+          </View>
+          {syncStatus === 'error' && syncError ? (
+            <Text style={styles.syncErrorText}>{syncError}</Text>
+          ) : null}
           <TouchableOpacity
             style={styles.dataBtn}
             onPress={async () => {
@@ -332,8 +368,16 @@ export function SettingsScreen() {
           <TouchableOpacity
             style={[styles.dataBtn, styles.signOutBtn]}
             onPress={async () => {
-              await logoutLocalAccount();
-              navigation.reset({ index: 0, routes: [{ name: 'Welcome' }] });
+              try {
+                await logoutAccount();
+                dispatch({ type: 'RESET' });
+                navigation.reset({ index: 0, routes: [{ name: 'Welcome' }] });
+              } catch (error) {
+                Alert.alert(
+                  'Unable to sign out',
+                  error instanceof Error ? error.message : 'Please try again.'
+                );
+              }
             }}
           >
             <Ionicons name="log-out-outline" size={18} color={colors.error} />
@@ -614,6 +658,20 @@ const createStyles = (colors: import('../theme/colors').AppColors) => StyleSheet
     marginBottom: 10,
   },
   dataBtnText: { fontSize: 15, fontWeight: '600', color: colors.primary },
+  syncStatusRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    paddingVertical: 14,
+    paddingHorizontal: 14,
+    marginBottom: 10,
+  },
+  syncStateText: { marginLeft: 'auto', fontSize: 13, fontWeight: '700', color: colors.primary },
+  syncStateTextError: { color: colors.error },
+  syncErrorText: { fontSize: 12, lineHeight: 18, color: colors.error, marginBottom: 10 },
   signOutBtn: {
     borderColor: colors.overdueBg,
     backgroundColor: colors.overdueBg,

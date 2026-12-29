@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { NavigationContainer, DefaultTheme, DarkTheme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -16,7 +15,7 @@ import { MedicationDetailScreen } from '../screens/MedicationDetailScreen';
 import { useApp } from '../context/AppContext';
 import type { AppColors } from '../theme/colors';
 import { RootStackParamList, MainTabParamList } from './types';
-import { getLocalAccount } from '../utils/auth';
+import { getCurrentProfile } from '../utils/auth';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 const Tab = createBottomTabNavigator<MainTabParamList>();
@@ -71,9 +70,8 @@ export function RootNavigator() {
 
   useEffect(() => {
     let active = true;
-    AsyncStorage.getItem('@dosecare_session_v1')
-      .then(async (session) => {
-        const account = session ? await getLocalAccount() : null;
+    getCurrentProfile()
+      .then((account) => {
         if (!active) return;
         if (account) {
           syncAccountProfile(account.name);

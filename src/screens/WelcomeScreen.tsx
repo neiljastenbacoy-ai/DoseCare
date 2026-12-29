@@ -36,7 +36,7 @@ export function WelcomeScreen() {
           {[
             ['calendar-outline', 'Smart daily schedule'],
             ['notifications-outline', 'Clear dose reminders'],
-            ['phone-portrait-outline', 'Saved on this device'],
+            ['cloud-outline', 'Synced to your account'],
           ].map(([icon, label]) => (
             <View style={styles.feature} key={label}>
               <Ionicons name={icon as keyof typeof Ionicons.glyphMap} size={20} color={colors.primary} />

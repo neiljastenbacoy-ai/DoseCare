@@ -4,23 +4,20 @@
     "slug": "dosecare",
     "version": "1.0.0",
     "orientation": "portrait",
-    "userInterfaceStyle": "light",
-    "ios": {
-      "supportsTablet": true,
-      "bundleIdentifier": "com.dosecare.app"
-    },
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
     "android": {
-      "package": "com.dosecare.app"
+      "package": "com.dosecare.app",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "backgroundColor": "#FFFFFF"
+      }
     },
-    "web": {},
-    "plugins": [
-      "expo-asset",
-      [
-        "expo-notifications",
-        {
-          "enableRemoteNotifications": false
-        }
-      ]
-    ]
+    "extra": {
+      "eas": {
+        "projectId": "3b998018-c2b2-418d-8cf8-cc0ed1cf2f23"
+      }
+    },
+    "owner": "lunacyxzph"
   }
 }

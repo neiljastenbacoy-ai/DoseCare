@@ -6,7 +6,7 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useNavigation } from '@react-navigation/native';
 import { RootStackParamList } from '../navigation/types';
 import { spacing, radius } from '../theme/colors';
-import { loginLocalAccount } from '../utils/auth';
+import { loginAccount } from '../utils/auth';
 import { useApp } from '../context/AppContext';
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
@@ -27,7 +27,7 @@ export function LoginScreen() {
     }
     setLoading(true);
     try {
-      const account = await loginLocalAccount(email, password);
+      const account = await loginAccount(email, password);
       syncAccountProfile(account.name);
       navigation.reset({ index: 0, routes: [{ name: 'MainTabs' }] });
     } catch (error) {

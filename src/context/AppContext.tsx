@@ -28,11 +28,17 @@ import {
   scheduleAppliesOnDate,
 } from '../utils/scheduling';
 import { refreshDoseNotifications } from '../utils/doseNotifications';
+import { supabase } from '../lib/supabase';
+import { fetchRemoteState, pushRemoteState } from '../lib/supabaseSync';
+import { getCurrentProfile } from '../utils/auth';
 
 const STORAGE_KEY = '@dosecare_state_v2';
 
+export type SyncStatus = 'signed_out' | 'loading' | 'syncing' | 'synced' | 'error';
+
 type Action =
   | { type: 'HYDRATE'; payload: AppState }
+  | { type: 'RESET' }
   | { type: 'SET_ACTIVE_PATIENT'; id: string }
   | { type: 'SYNC_ACCOUNT_PROFILE'; name: string }
   | { type: 'ADD_PATIENT'; patient: Omit<Patient, 'id' | 'createdAt'> }
@@ -62,6 +68,16 @@ function reducer(state: AppState, action: Action): AppState {
   switch (action.type) {
     case 'HYDRATE':
       return action.payload;
+
+    case 'RESET':
+      return {
+        patients: [],
+        medications: [],
+        schedules: [],
+        doseRecords: [],
+        settings: { ...DEFAULT_SETTINGS },
+        activePatientId: null,
+      };
 
     case 'SET_ACTIVE_PATIENT':
       return {
@@ -251,6 +267,8 @@ interface AppContextValue {
   syncAccountProfile: (name: string) => void;
   updateSettings: (updates: Partial<AppSettings>) => void;
   themeColors: AppColors;
+  syncStatus: SyncStatus;
+  syncError: string | null;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -259,8 +277,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [state, dispatch] = useReducer(reducer, initialState);
   const [hydrated, setHydrated] = useState(false);
   const [scheduleDay, setScheduleDay] = useState(() => formatLocalDate(new Date()));
+  const [userId, setUserId] = useState<string | null>(null);
+  const [cloudReady, setCloudReady] = useState(false);
+  const [syncStatus, setSyncStatus] = useState<SyncStatus>('signed_out');
+  const [syncError, setSyncError] = useState<string | null>(null);
   const latestState = useRef(state);
   latestState.current = state;
+  const lastSyncedRef = useRef('');
 
   useEffect(() => {
     (async () => {
@@ -289,6 +312,104 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (!hydrated) return;
     AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(state)).catch(() => {});
   }, [state, hydrated]);
+
+  // Track the Supabase auth session (mirrors the signed-in user id).
+  useEffect(() => {
+    let active = true;
+    getCurrentProfile()
+      .then((profile) => {
+        if (active) setUserId(profile?.id ?? null);
+      })
+      .catch(() => {});
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      const nextId = session?.user?.id ?? null;
+      setUserId((current) => (current === nextId ? current : nextId));
+      if (event === 'SIGNED_OUT') {
+        dispatch({ type: 'RESET' });
+      }
+    });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, []);
+
+  // Pull the signed-in user's data from Supabase. If the account is brand new,
+  // seed the cloud with whatever is currently on the device instead.
+  useEffect(() => {
+    if (!hydrated) return;
+    lastSyncedRef.current = '';
+
+    if (!userId) {
+      setCloudReady(false);
+      setSyncStatus('signed_out');
+      setSyncError(null);
+      return;
+    }
+
+    let cancelled = false;
+    setCloudReady(false);
+    setSyncStatus('loading');
+    setSyncError(null);
+
+    (async () => {
+      try {
+        const remote = await fetchRemoteState(userId);
+        if (cancelled) return;
+
+        if (remote.exists) {
+          lastSyncedRef.current = JSON.stringify(remote.state);
+          dispatch({ type: 'HYDRATE', payload: remote.state });
+        } else {
+          const snapshot = latestState.current;
+          await pushRemoteState(snapshot);
+          if (cancelled) return;
+          lastSyncedRef.current = JSON.stringify(snapshot);
+        }
+
+        setCloudReady(true);
+        setSyncStatus('synced');
+      } catch (error) {
+        if (cancelled) return;
+        console.error('Unable to sync with Supabase.', error);
+        setSyncError(error instanceof Error ? error.message : 'Unable to reach Supabase.');
+        setSyncStatus('error');
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [userId, hydrated]);
+
+  // Debounced push of local state changes to Supabase.
+  useEffect(() => {
+    if (!hydrated || !userId || !cloudReady) return;
+
+    const snapshot = state;
+    const serialized = JSON.stringify(snapshot);
+    if (serialized === lastSyncedRef.current) return;
+
+    setSyncStatus('syncing');
+    const timer = setTimeout(async () => {
+      try {
+        await pushRemoteState(snapshot);
+        lastSyncedRef.current = serialized;
+        setSyncStatus('synced');
+        setSyncError(null);
+      } catch (error) {
+        console.error('Unable to save data to Supabase.', error);
+        setSyncError(error instanceof Error ? error.message : 'Unable to save to Supabase.');
+        setSyncStatus('error');
+      }
+    }, 500);
+
+    return () => clearTimeout(timer);
+  }, [state, hydrated, userId, cloudReady]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -442,6 +563,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         syncAccountProfile,
         updateSettings,
         themeColors: getThemeColors(state.settings.theme),
+        syncStatus,
+        syncError,
       }}
     >
       {children}

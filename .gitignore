@@ -1,0 +1,5 @@
+# Local Expo state
+.expo/
+
+# Local environment overrides (see .env.example)
+.env

@@ -6,7 +6,7 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useNavigation } from '@react-navigation/native';
 import { RootStackParamList } from '../navigation/types';
 import { spacing, radius } from '../theme/colors';
-import { createLocalAccount } from '../utils/auth';
+import { signUpAccount } from '../utils/auth';
 import { useApp } from '../context/AppContext';
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
@@ -42,11 +42,24 @@ export function CreateAccountScreen() {
 
     setLoading(true);
     try {
-      await createLocalAccount({ name: name.trim(), email: email.trim(), password });
-      syncAccountProfile(name.trim());
-      navigation.reset({ index: 0, routes: [{ name: 'MainTabs' }] });
-    } catch {
-      Alert.alert('Unable to create account', 'Please try again.');
+      const result = await signUpAccount({ name: name.trim(), email: email.trim(), password });
+      if (result.needsEmailConfirmation) {
+        Alert.alert(
+          'Confirm your email',
+          `We sent a confirmation link to ${email.trim()}. Open it, then come back and sign in.`,
+          [{ text: 'Go to sign in', onPress: () => navigation.navigate('Login') }]
+        );
+        return;
+      }
+      if (result.profile) {
+        syncAccountProfile(result.profile.name);
+        navigation.reset({ index: 0, routes: [{ name: 'MainTabs' }] });
+      }
+    } catch (error) {
+      Alert.alert(
+        'Unable to create account',
+        error instanceof Error ? error.message : 'Please try again.'
+      );
     } finally {
       setLoading(false);
     }
@@ -93,7 +106,7 @@ export function CreateAccountScreen() {
           ))}
         </View>
         <Text style={styles.localNote}>
-          <Ionicons name="lock-closed" size={13} color={colors.primary} /> Account data is stored on this device.
+          <Ionicons name="cloud-done-outline" size={13} color={colors.primary} /> Account and care data sync securely with Supabase.
         </Text>
         <TouchableOpacity style={styles.primaryButton} onPress={submit} disabled={loading}>
           <Text style={styles.primaryText}>{loading ? 'Creating account...' : 'Create account'}</Text>
