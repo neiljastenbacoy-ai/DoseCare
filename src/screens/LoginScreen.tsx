@@ -8,6 +8,7 @@ import { RootStackParamList } from '../navigation/types';
 import { spacing, radius } from '../theme/colors';
 import { loginAccount } from '../utils/auth';
 import { useApp } from '../context/AppContext';
+import { BrandMark } from '../components/BrandMark';
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 
@@ -46,6 +47,7 @@ export function LoginScreen() {
         </TouchableOpacity>
       </View>
       <View style={styles.content}>
+        <BrandMark size={52} borderRadius={15} style={styles.brandMark} />
         <Text style={styles.eyebrow}>WELCOME BACK</Text>
         <Text style={styles.title}>Sign in to{'\n'}DoseCare</Text>
         <View style={styles.form}>
@@ -83,6 +85,7 @@ const createStyles = (colors: import('../theme/colors').AppColors) => StyleSheet
   header: { paddingHorizontal: spacing.md, paddingTop: 8 },
   back: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
   content: { flex: 1, paddingHorizontal: spacing.xl, paddingTop: 28 },
+  brandMark: { marginBottom: 16 },
   eyebrow: { color: colors.primary, fontSize: 11, fontWeight: '800', letterSpacing: 1.4, marginBottom: 10 },
   title: { fontSize: 36, lineHeight: 42, letterSpacing: -1, fontWeight: '800', color: colors.textPrimary },
   form: { marginTop: 36 },

@@ -7,6 +7,7 @@ import { useNavigation } from '@react-navigation/native';
 import { RootStackParamList } from '../navigation/types';
 import { spacing, radius } from '../theme/colors';
 import { useApp } from '../context/AppContext';
+import { BrandMark } from '../components/BrandMark';
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 
@@ -21,9 +22,7 @@ export function WelcomeScreen() {
         barStyle={state.settings.theme === 'dark' ? 'light-content' : 'dark-content'}
       />
       <View style={styles.content}>
-        <View style={styles.brandMark}>
-          <Ionicons name="medkit" size={38} color={colors.white} />
-        </View>
+        <BrandMark size={64} borderRadius={18} style={styles.brandMark} />
         <Text style={styles.brand}>DoseCare</Text>
         <View style={styles.hero}>
           <Text style={styles.eyebrow}>MEDICATION CARE, SIMPLIFIED</Text>
@@ -69,10 +68,7 @@ export function WelcomeScreen() {
 const createStyles = (colors: import('../theme/colors').AppColors) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   content: { flex: 1, paddingHorizontal: spacing.xl, paddingTop: 24 },
-  brandMark: {
-    width: 64, height: 64, borderRadius: 20, backgroundColor: colors.primary,
-    alignItems: 'center', justifyContent: 'center', marginBottom: 10,
-  },
+  brandMark: { marginBottom: 10 },
   brand: { fontSize: 20, fontWeight: '800', color: colors.textPrimary },
   hero: { marginTop: 48 },
   eyebrow: { fontSize: 11, fontWeight: '800', letterSpacing: 1.4, color: colors.primary, marginBottom: 12 },

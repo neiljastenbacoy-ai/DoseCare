@@ -8,6 +8,7 @@ import { RootStackParamList } from '../navigation/types';
 import { spacing, radius } from '../theme/colors';
 import { signUpAccount } from '../utils/auth';
 import { useApp } from '../context/AppContext';
+import { BrandMark } from '../components/BrandMark';
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 
@@ -74,6 +75,7 @@ export function CreateAccountScreen() {
         </TouchableOpacity>
       </View>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <BrandMark size={52} borderRadius={15} style={styles.brandMark} />
         <Text style={styles.eyebrow}>START YOUR ROUTINE</Text>
         <Text style={styles.title}>Create your{"\n"}DoseCare account</Text>
         <View style={styles.form}>
@@ -125,6 +127,7 @@ const createStyles = (colors: import('../theme/colors').AppColors) => StyleSheet
   header: { paddingHorizontal: spacing.md, paddingTop: 8 },
   back: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
   content: { paddingHorizontal: spacing.xl, paddingTop: 20, paddingBottom: 32 },
+  brandMark: { marginBottom: 14 },
   eyebrow: { color: colors.primary, fontSize: 11, fontWeight: '800', letterSpacing: 1.4, marginBottom: 8 },
   title: { fontSize: 34, lineHeight: 40, letterSpacing: -1, fontWeight: '800', color: colors.textPrimary },
   form: { marginTop: 24 },
